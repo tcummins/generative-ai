@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Error{% endblock %}
+
+{% block content %}
+<div class="bg-white shadow-md rounded-lg p-6">
+    <div class="text-center">
+        <i class="fas fa-exclamation-triangle fa-3x text-red-500 mb-4"></i>
+        <h1 class="text-2xl font-semibold text-red-700 mb-2">An Error Occurred</h1>
+        <p class="text-gray-700 mb-4">{{ error_message | safe }}</p>
+
+        {% if gcs_bucket_name and gcs_bucket_name != "Not Configured" and gcs_bucket_name != "Unknown" %}
+        <p class="text-sm text-gray-500 mb-1">Bucket: {{ gcs_bucket_name }}</p>
+        {% endif %}
+
+        <div class="mt-6">
+            <a href="{{ url_for('root') }}"
+               class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-md
+                      transition duration-150 ease-in-out">
+                <i class="fas fa-home mr-2"></i>Go to Homepage
+            </a>
+        </div>
+    </div>
+
+    {% if request and request.debug %}
+    <div class="mt-8 p-4 bg-gray-100 border border-gray-300 rounded">
+        <h3 class="text-lg font-semibold text-gray-800">Debug Information:</h3>
+        <pre class="text-xs text-gray-600 overflow-auto whitespace-pre-wrap">
+        Error: {{ error_message }}
+        Request URL: {{ request.url }}
+        Request Method: {{ request.method }}
+        Headers: {{ request.headers }}
+        </pre>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+# FastAPI and Uvicorn
+fastapi>=0.100.0,<0.112.0
+uvicorn[standard]>=0.20.0,<0.30.0
+
+# Pydantic for data validation (core)
+pydantic>=1.10.0,<2.8.0
+# Settings management is now in pydantic-settings
+pydantic-settings>=2.0.0,<3.0.0
+
+# Google Cloud Storage client library
+google-cloud-storage>=2.0.0,<3.0.0
+
+# Jinja2 for templating (often a FastAPI dependency, but explicit is good)
+Jinja2>=3.0.0,<4.0.0
+
+# Standard library, but good to note if specific versions were ever needed:
+# datetime
+# logging
+# os
+# pathlib
+
+# For development and testing (optional, can be in a requirements-dev.txt)
+# pytest
+# flake8
+# black
+
+# Video.js is a frontend library, included via CDN in templates, not here.
+# TailwindCSS is a frontend library, included via CDN in templates, not here.
+# Font Awesome is a frontend library, included via CDN in templates, not here.

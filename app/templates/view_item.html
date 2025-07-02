@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}View: {{ item.name }}{% endblock %}
+
+{% block head_extra %}
+    {% if item_type == 'video' %}
+    <link href="https://vjs.zencdn.net/8.10.0/video-js.css" rel="stylesheet" />
+    <style>
+        .video-js {
+            width: 100%;
+            max-width: 900px; /* Max width for the player */
+            height: auto; /* Maintain aspect ratio */
+            min-height: 300px; /* Minimum height */
+        }
+        .vjs-control-bar { /* Ensure control bar is visible */
+            display: flex !important;
+        }
+        .timestamp-overlay {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background-color: rgba(0,0,0,0.7);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 3px;
+            font-size: 0.9em;
+            z-index: 10;
+        }
+    </style>
+    {% endif %}
+{% endblock %}
+
+{% block breadcrumbs %}
+<nav class="mb-4 text-sm text-gray-600" aria-label="Breadcrumb">
+    <ol class="list-none p-0 inline-flex">
+        {% for crumb in breadcrumbs %}
+            <li class="flex items-center">
+                {% if crumb.path %}
+                    <a href="{{ crumb.path }}" class="hover:text-blue-700 hover:underline">{{ crumb.name }}</a>
+                    <i class="fas fa-chevron-right mx-2"></i>
+                {% else %}
+                    <span class="font-semibold">{{ crumb.name }}</span>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ol>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="bg-white shadow-md rounded-lg p-6">
+    <div class="mb-4">
+        <a href="{{ parent_path_url }}" class="text-blue-600 hover:underline">
+            <i class="fas fa-arrow-left mr-2"></i>Back to folder
+        </a>
+    </div>
+
+    <h1 class="text-2xl font-semibold mb-2">{{ item.name }}</h1>
+    <p class="text-sm text-gray-500 mb-1">Path: {{ item.path }}</p>
+    <p class="text-sm text-gray-500 mb-1">Content Type: {{ item.content_type or 'N/A' }}</p>
+    <p class="text-sm text-gray-500 mb-4">Size: {{ (item.size / 1024)|round(2) if item.size is not none else 'N/A' }} KB</p>
+
+    <div class="mt-4 border-t pt-4">
+        {% if item_type == 'video' and item.url %}
+            <div class="relative">
+                <video id="my-video" class="video-js vjs-default-skin vjs-big-play-centered" controls preload="auto"
+                    data-setup='{"fluid": true, "playbackRates": [0.5, 1, 1.5, 2]}'>
+                    <source src="{{ item.url }}" type="{{ item.content_type }}">
+                    <p class="vjs-no-js">
+                        To view this video please enable JavaScript, and consider upgrading to a
+                        web browser that <a href="https://videojs.com/html5-video-support/" target="_blank">supports HTML5 video</a>
+                    </p>
+                </video>
+                <div id="timestamp-display" class="timestamp-overlay" style="display: none;">00:00 / 00:00</div>
+            </div>
+        {% elif item_type == 'image' and item.url %}
+            <img src="{{ item.url }}" alt="{{ item.name }}" class="max-w-full h-auto rounded shadow">
+        {% elif item.url %}
+            <p class="mb-2">This file type ({{ item.content_type }}) cannot be previewed directly.</p>
+            <a href="{{ item.url }}" target="_blank"
+               class="bg-green-500 hover:bg-green-600 text-white font-semibold py-2 px-4 rounded
+                      transition duration-150 ease-in-out inline-flex items-center">
+                <i class="fas fa-download mr-2"></i>Download File
+            </a>
+        {% else %}
+            <p class="text-red-500">Could not load item preview. The URL might be missing or invalid.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts_extra %}
+    {% if item_type == 'video' %}
+    <script src="https://vjs.zencdn.net/8.10.0/video.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            var player = videojs('my-video');
+            var timestampDisplay = document.getElementById('timestamp-display');
+
+            if (player && timestampDisplay) {
+                timestampDisplay.style.display = 'block'; // Show it once player is ready
+
+                player.on('loadedmetadata', function() {
+                    updateTimestamp();
+                });
+
+                player.on('timeupdate', function() {
+                    updateTimestamp();
+                });
+
+                function formatTime(seconds) {
+                    var minutes = Math.floor(seconds / 60);
+                    seconds = Math.floor(seconds % 60);
+                    minutes = (minutes < 10) ? '0' + minutes : minutes;
+                    seconds = (seconds < 10) ? '0' + seconds : seconds;
+                    return minutes + ':' + seconds;
+                }
+
+                function updateTimestamp() {
+                    var currentTime = player.currentTime();
+                    var duration = player.duration();
+                    if (!isNaN(duration)) { // Ensure duration is a number
+                        timestampDisplay.textContent = formatTime(currentTime) + ' / ' + formatTime(duration);
+                    } else {
+                        timestampDisplay.textContent = formatTime(currentTime) + ' / --:--';
+                    }
+                }
+            } else {
+                console.error('Video.js player or timestamp display element not found.');
+            }
+        });
+    </script>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Browse Files{% endblock %}
+
+{% block breadcrumbs %}
+<nav class="mb-4 text-sm text-gray-600" aria-label="Breadcrumb">
+    <ol class="list-none p-0 inline-flex">
+        {% for crumb in listing_data.breadcrumbs %}
+            <li class="flex items-center">
+                {% if not loop.last %}
+                    {# Manually construct URL for breadcrumbs with 'p' query param #}
+                    <a href="{{ request.url_for('root') }}{% if crumb.path %}?p={{ crumb.path | urlencode }}{% endif %}" class="hover:text-blue-700 hover:underline">{{ crumb.name }}</a>
+                    <i class="fas fa-chevron-right mx-2"></i>
+                {% else %}
+                    <span class="font-semibold">{{ crumb.name }}</span>
+                {% endif %}
+            </li>
+        {% endfor %}
+        {% if listing_data.search_query %}
+            <li class="flex items-center">
+                <i class="fas fa-chevron-right mx-2"></i>
+                <span class="font-semibold">Search: "{{ listing_data.search_query }}"</span>
+            </li>
+        {% endif %}
+    </ol>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="bg-white shadow-md rounded-lg p-6">
+    <div class="mb-6">
+        <form method="get" action="{{ url_for('root') }}" class="flex items-center space-x-2">
+            <input type="hidden" name="p" value="{{ current_path_for_form }}">  {# Changed name to "p" #}
+            <input type="text" name="search" placeholder="Search files and folders..."
+                   value="{{ search_query or '' }}"
+                   class="flex-grow p-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500">
+            <button type="submit"
+                    class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-md
+                           transition duration-150 ease-in-out">
+                <i class="fas fa-search mr-1"></i> Search
+            </button>
+            {% if search_query %}
+            <a href="{{ request.url_for('root') }}{% if current_path_for_form %}?p={{ current_path_for_form | urlencode }}{% endif %}"
+               class="bg-gray-500 hover:bg-gray-600 text-white font-semibold py-2 px-4 rounded-md
+                      transition duration-150 ease-in-out">
+                Clear Search
+            </a>
+            {% endif %}
+        </form>
+    </div>
+
+    {% if listing_data.items %}
+    <ul class="divide-y divide-gray-200">
+        {% for item in listing_data.items %}
+        <li class="py-3 flex items-center justify-between hover:bg-gray-50 transition duration-150">
+            <div class="flex items-center min-w-0">
+                {% if item.item_type == 'folder' %}
+                    <i class="fas fa-folder text-yellow-500 fa-fw mr-3 text-lg"></i>
+                    {# Manually construct URL for folder links #}
+                    <a href="{{ request.url_for('root') }}?p={{ item.path | urlencode }}"
+                       class="text-blue-600 hover:text-blue-800 hover:underline truncate">
+                        {{ item.name }}
+                    </a>
+                {% elif item.item_type == 'file' %}
+                    {% if item.content_type and item.content_type.startswith('image/') %}
+                        <i class="fas fa-file-image text-purple-500 fa-fw mr-3 text-lg"></i>
+                    {% elif item.content_type and item.content_type.startswith('video/') %}
+                        <i class="fas fa-file-video text-red-500 fa-fw mr-3 text-lg"></i>
+                    {% elif item.content_type and item.content_type.startswith('audio/') %}
+                        <i class="fas fa-file-audio text-pink-500 fa-fw mr-3 text-lg"></i>
+                    {% elif item.content_type and item.content_type == 'application/pdf' %}
+                        <i class="fas fa-file-pdf text-orange-500 fa-fw mr-3 text-lg"></i>
+                    {% else %}
+                        <i class="fas fa-file-alt text-gray-500 fa-fw mr-3 text-lg"></i>
+                    {% endif %}
+                    <a href="{{ url_for('view_item', item_path=item.path) }}"
+                       class="text-blue-600 hover:text-blue-800 hover:underline truncate"
+                       title="{{ item.name }}">
+                        {{ item.name }}
+                    </a>
+                {% endif %}
+            </div>
+            <div class="text-sm text-gray-500 ml-4 flex-shrink-0">
+                {% if item.item_type == 'file' and item.size is not none %}
+                    <span>{{ (item.size / 1024)|round(2) }} KB</span>
+                {% elif item.item_type == 'folder' %}
+                    <span>Folder</span>
+                {% endif %}
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% elif search_query %}
+        <div class="text-center py-10">
+            <i class="fas fa-search fa-3x text-gray-400 mb-4"></i>
+            <p class="text-xl text-gray-700">No items found matching your search: "{{ search_query }}"</p>
+            <p class="text-gray-500 mt-2">Try a different search term or <a href="{{ request.url_for('root') }}{% if current_path_for_form %}?p={{ current_path_for_form | urlencode }}{% endif %}" class="text-blue-600 hover:underline">clear the search</a>.</p>
+        </div>
+    {% else %}
+        <div class="text-center py-10">
+            <i class="fas fa-folder-open fa-3x text-gray-400 mb-4"></i>
+            <p class="text-xl text-gray-700">This folder is empty.</p>
+            {% if current_path_for_form %}
+            <p class="text-gray-500 mt-2">You can <a href="{{ request.url_for('root') }}?p={{ '/'.join(current_path_for_form.split('/')[:-1]) | urlencode }}" class="text-blue-600 hover:underline">go up one level</a>.</p>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
